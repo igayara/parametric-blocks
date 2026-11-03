@@ -47,7 +47,7 @@ origin: back-left corner in plan, at floor level; the front faces +Y
 | `layers` | Optional | `as named` puts each output on the layer its NickName names (see Layers). |
 | `origin`, `author`, etc | Optional | Notes for whoever edits the .gh. Not shown to users. |
 
-Import can write the required keys for you. When any of them is missing (or the whole group), an interactive `PBImport` offers to add them to the .gh itself: the file name as `name`, a new `id`, `version: 1` and the document's units. Check the units it chose.
+Import can write the required keys for you. When any of them is missing (or the whole group), an interactive `PBImport` opens **Prepare Parametric Block Definition**: it proposes the file name as `name` and the document's units, adds a new `id` and `version: 1`, and saves them into the .gh (a new `PB:META` group goes above your canvas). The same dialog names any parameter or output that has no NickName (or shares one), suggesting the name of what it's wired to, and lets you write each parameter's description. Check the units it chose.
 
 ## Parameters: `PB:IN`
 
@@ -55,7 +55,7 @@ Every object in `PB:IN` is one parameter. Its current value (or internalised dat
 
 | Grasshopper object | Parameter | Users get |
 |---|---|---|
-| Number Slider | Number (float slider) or Integer (integer, even or odd slider), with the slider's range and decimals | A stepper; values outside the range are clamped. Numbers show the definition's `units` beside them; integers show none, as they are usually counts |
+| Number Slider | Number (float slider) or Integer (integer, even or odd slider), with the slider's range and decimals | A stepper; values outside the range are clamped |
 | Value List | Choice | A dropdown of the item labels |
 | Boolean Toggle | Boolean | A checkbox |
 | Panel | Text | A text box |
@@ -79,7 +79,7 @@ Each item has a label (what users see) and an expression (what blocks store). Th
 - **Edit mode.** Double-clicking a block shows its geometry parameters as ordinary Rhino objects. Users edit them with any Rhino tool, the block previews live, and **Done** applies the change.
 - **The number of defaults decides one or many.** One internalised object (**Set one Curve**): users edit exactly one. Two or more (**Set Multiple Curves**): they can draw any number. A param whose Access is list or tree, set by code, also takes any number.
 - **Always internalise a default.** Insert uses it until the user picks something, and import test-solves with it.
-- **Prefer Curve** to Line, Arc, Circle, Rectangle or Polyline: users can draw any curve, and the narrower params fail on the wrong shape.
+- **Prefer Curve** to the narrower params: with Curve users can draw anything. Line, Arc and Circle take only their own shape (also after an edit turns it into a NURBS curve); any other curve fails the solve and the block keeps its geometry. Rectangle takes any curve and silently fits a rectangle of its own to it.
 - **Name them for the user.** A definition can have several (a `Wall` curve and a `Floor` outline). Users edit one at a time, choosing it by NickName in edit mode.
 
 ### Descriptions
@@ -105,7 +105,8 @@ The MetaHopper plug-in (Food4Rhino) does the same from the canvas.
 
 - By default every output goes on the user's home layer (Options › Parametric Blocks; Rhino's Default layer unless changed), and output NickNames are plain names (`Body`, `Plan outline`).
 - With `layers: as named` in `PB:META`, each output's NickName is a full layer path (`Furniture::Shelving`, `Plan::Furniture outline`), created if missing.
-- Either way the geometry is By Parent: the block's own layer sets colour, linetype and print settings, like an ordinary block. Named layers add visibility control: turning `Plan::Furniture outline` off hides that part of every block.
+- On the home layer the geometry is By Parent: the block's own layer sets colour, linetype, print settings and material, like an ordinary block.
+- On named layers each part is By Layer: its layer sets how it looks, so an office layer standard styles every block, and turning `Plan::Furniture outline` off hides that part of every block. Blocks computed before this rule (version 0.1.2) keep their old look until `PBRegenerate`; opening such a file says how many there are.
 
 ## The logic in between
 
@@ -118,18 +119,12 @@ Build it however you like (components, C# or Python scripts) within four rules:
 
 ## Checking a definition
 
-In this repository (it needs the .NET SDK and Rhino 8, and builds the test project first):
-
-```
-./tools/validate-definition.ps1 "path\to\Bookshelf.gh"
-```
-
-It checks the definition headlessly, lists the parameters and outputs it found, and test-solves with the defaults. Fix every error; warnings are advice. `PBImport` in Rhino reports the same errors but not the warnings. Then insert a block with values other than the defaults.
+`PBImport` checks a definition before embedding it: it reads the three groups, test-solves with the default values and reports what it finds. Errors stop the import; warnings are printed after it and point at what may fail on another computer. Then insert a block with values other than the defaults.
 
 | Message | Fix |
 |---|---|
 | `missing group PB:META`, `META: missing 'id'` (or `name`, `version`, `units`) | Let an interactive `PBImport` add them, or write them in the panel. |
-| `PB:IN: a Number Slider has no NickName` | Name it. |
+| `PB:IN: a Number Slider has no NickName`, `duplicate NickName 'X'` | Name it, or let an interactive `PBImport` suggest a name. |
 | `PB:IN: input 'X' has wires into it` | Parameters are primary sources: move the logic after them. |
 | `PB:IN: 'X' is a Plane parameter…` (or Vector, Box) | Use a Point or Curve param and compute the plane, direction or box inside. |
 | `PB:IN: unsupported object 'X'` | Only the objects in the Parameters table can be parameters. |
@@ -137,9 +132,8 @@ It checks the definition headlessly, lists the parameters and outputs it found, 
 | `component 'X' (…) is not installed here` | Install the Grasshopper plug-in it comes from. |
 | `test solve: X: …` | X feeds `PB:OUT` and fails with the default values: fix it in Grasshopper. |
 | `test solve with default values produced no geometry` | Make the defaults produce something (internalise default geometry). |
-| Warning: `X: no description` | See Descriptions. |
-| Warning: `item 'L' has an unquoted text expression` | Quote it: `"OAK"`. |
 | Warning: `'…' may read the Rhino document or files` | Bring that data in through `PB:IN` instead. |
+| Warning: `'X' loads a file from this computer (#r "C:\…")` | Paste that code into the script, or use a package Rhino installs (`#r "nuget: …"`, `# r: name`). |
 
 ## Versions
 

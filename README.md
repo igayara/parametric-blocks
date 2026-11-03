@@ -6,15 +6,19 @@ Parametric Blocks extend Rhino's Blocks with parameters. Their geometry is compu
 - **The definition travels with the file.** No linked .gh files to manage (and lose).
 - **Feels like Rhino.** The plugin aims to feel intuitive and familiar. Insert, a manager like Block Manager, parameters in the Properties panel, double-click to edit.
 
-Free to use ([licence](LICENSE.md)). Rhino 8 for Windows, service release 8.35 or later. What changed in each version: [release notes](CHANGELOG.md).
+Free to use ([licence](LICENSE.md)). Rhino 8 for Windows. What changed in each version: [release notes](CHANGELOG.md).
 
 ## Install
 
-1. In Rhino, run `PackageManager` and search for `parametric-blocks`.
+1. In Rhino, run `PackageManager` and search for `parametric-blocks` (with the hyphen).
 2. Select it and click **Install**.
-3. Restart Rhino and run `PBManager`.
+3. Restart Rhino and run `PBManager`. The **Parametric Blocks** toolbar appears on the first or second start; dock it like any toolbar.
+
+Updates appear in the Package Manager too.
 
 ## Getting started
+
+Every command below is also on the toolbar.
 
 1. `PBManager` opens the Parametric Blocks panel. Import a definition: try the one in [`samples`](samples).
 2. `PBInsert` places a block: choose the definition, set its parameters, pick a point.

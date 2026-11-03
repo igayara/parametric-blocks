@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.1.2
+
+- **Importing is easier.** When a Grasshopper file is missing its `PB:META` (or part of it), or a parameter or output has no name, `PBImport` opens a dialog that fills the gaps: name and units, suggested names for unnamed sliders and outputs, and optional descriptions. It saves them into the .gh.
+- **Parts on named layers follow their layer** (`layers: as named`): colour, linetype, print colour and width and material are By Layer, so a layer standard styles every block. Parts on the home layer still follow the block. Blocks computed before keep their look until `PBRegenerate`; opening the file tells you how many.
+- **A toolbar.** A Parametric Blocks toolbar floats in when the plug-in is installed (on the first or second start of Rhino): Insert, Manager, Import (right-click: Export), Edit, Select similar, Update, Extract, Regenerate (right-click: Purge), Detach and Options (right-click: Info). Dock it like any Rhino toolbar.
+- **Every Rhino 8.** The Package Manager offers Parametric Blocks to all Rhino 8 versions, not only 8.35 and later. Checked on Rhino 8.36, which runs on .NET 10.
+- **Warnings for definitions that won't work on other computers.** `PBImport` now warns about script components that load files from your computer (`#r "C:\…"`, `# env:`, `sys.path`) and about components that read the Rhino document or files.
+- A block whose definition is missing keeps the definition's name and version in its attribute user text (`PB.Definition`, `PB.Version`).
+- Grasshopper's default descriptions ("Numeric slider for single values") no longer appear as tooltips.
+- When Grasshopper can't read a file at all, `PBImport` says so, instead of asking for `PB:META`.
+- Messages refer to the Parametric Blocks panel by its name.
+- The [authoring guide](docs/definition-authoring.md) says how Line, Arc, Circle and Rectangle parameters behave in edit mode (a Rectangle parameter turns any curve into a rectangle), and how `PBImport` checks a definition.
+
 ## 0.1.1
 
 - **Undo works for changes made in the Properties panel.** Each change is one Undo step. Before, Undo skipped them, and undoing earlier steps (a copy, a delete) could leave blocks in the wrong state.
