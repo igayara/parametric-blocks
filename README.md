@@ -19,13 +19,15 @@ Free to use ([licence](LICENSE.md)). Rhino 8 for Windows. What changed in each v
 Every command below is also on the toolbar.
 
 1. `PBManager` opens the Parametric Blocks panel. Import a definition: try the one in [`samples`](samples).
-2. `PBInsert` places a block: choose the definition, set its parameters, pick a point.
-3. Select blocks, then use the **Parametric Block** page of the Properties panel to change their parameters.
-4. Double-click a block with geometry parameters to edit that geometry with any Rhino tool. **Done** applies it as one Undo step; `PBExtract` copies that geometry back into the model.
+2. `PBInsert` places an instance: choose the definition, set its parameters, pick a point.
+3. Select instances, then use the **Parametric Block Instance** page of the Properties panel to change their parameters.
+4. Double-click an instance with geometry parameters to edit that geometry with any Rhino tool. **Done** applies it as one Undo step; `PBExtract` copies that geometry back into the model.
 
 ## Make your own
 
 Any Grasshopper definition can become a Parametric Block Definition by grouping its inputs and outputs: see the [authoring guide](docs/definition-authoring.md). The plugin also needs a metadata panel to properly process the definition, but that can be configured on import.
+
+A definition can place instances of other definitions, so a room can be made of furniture and an apartment of rooms, and it can build on what they compute: see [Blocks inside blocks](docs/definition-authoring.md#blocks-inside-blocks). Scripts can insert and change Parametric Block Instances through a small [scripting API](docs/scripting.md).
 
 ## Bug reports & feature requests
 

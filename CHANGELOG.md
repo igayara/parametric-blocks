@@ -1,5 +1,23 @@
 # Release notes
 
+## 0.2.0
+
+- **Blocks inside blocks.** A definition can place instances of other definitions with the new **Insert Parametric Block Instance** component in Grasshopper (Rhino tab › Parametric Blocks): a Room that places Beds, an Apartment made of Walls and Doors. You set the definition on the component's Definition input, which holds the definition itself, so importing a definition brings the ones it contains. Explode an instance to get its children as independent Parametric Block Instances. See [Blocks inside blocks](docs/definition-authoring.md#blocks-inside-blocks).
+- **Read what a child computes.** The new **Deconstruct Parametric Block Instance** component gives a definition what an instance it places is made of, one output per output of the child's definition: a Wall can open where its Door's frame turns out to be. It reads one level, with an option to deconstruct nested instances recursively. When the child is updated, the instances built on it are rebuilt.
+- **Updates reach the instances that contain a definition.** `PBUpdate` rebuilds them too, after listing the definitions that report a problem with the new version.
+- `PBUpdate` says how many instances it left inside ordinary blocks. An update never changes a block you made yourself.
+- **A definition that clashes with the document's asks what to do:** redefine the document's, or keep both (the incoming one comes in as `Door (1)`). `PBImport` asks the same for a file that is another version of a definition the document has. Scripts are never asked.
+- **The child's own controls, one click away.** On the Insert component, right-click an input › **Extract parameter** (or the component › **Extract all parameters**) puts a copy of the control the definition has in `PB:IN` on your canvas, wired in: the slider with its range, the Value List with its items, the toggle.
+- **Bake from Grasshopper.** Bake on the Insert Parametric Block Instance component puts real Parametric Block Instances in the Rhino document.
+- **Read the model in Grasshopper.** The new **Query Parametric Block Instances** component gives the instances placed in the Rhino document, all or by definition, and follows the model as it changes. The **Parametric Block Instance** parameter can reference placed instances (right-click › Set one, Set Multiple) and accepts Grasshopper's own Block Instance and Model Object items. The new **Parametric Block Definition** parameter holds definitions, picked from the document's list or a .gh file.
+- **A scripting API** for C# and Python: import and update definitions, insert instances, read and change their parameters. See [Scripting](docs/scripting.md).
+- `PBInfo`, `PBSelectSimilar` and the Parametric Blocks panel say which instances are nested inside others, what a definition contains and what it is part of.
+- **Instances are called Parametric Block Instances** everywhere, so that "Parametric Block" never leaves you guessing between a definition and a placed block: the Properties page, the Insert and Edit windows, prompts and messages ("3 instance(s) updated"), and the panel's **Update instances**, **Select instances** and **Regenerate instances**.
+- **Parameters look like Grasshopper's Remote Control Panel.** A Number Slider is a slider in the Properties panel, with a number box beside it for exact values. Drag it and the selected instances update live; letting go applies the value as one Undo. A Boolean Toggle is a switch.
+- Even and odd sliders only take even or odd values in Rhino, as in Grasshopper.
+- **With 0.1.2 and earlier:** a file that holds nested instances opens there with its geometry. Those releases can't recompute an instance that contains others (Grasshopper says components are missing, and the instance keeps what it had), so update to 0.2.0 to edit them. A file saved there loses nothing.
+- A Button in `PB:IN` is refused at import with a hint to use a Boolean Toggle: an instance can't hold a value that only lasts while the button is pressed.
+
 ## 0.1.2
 
 - **Importing is easier.** When a Grasshopper file is missing its `PB:META` (or part of it), or a parameter or output has no name, `PBImport` opens a dialog that fills the gaps: name and units, suggested names for unnamed sliders and outputs, and optional descriptions. It saves them into the .gh.

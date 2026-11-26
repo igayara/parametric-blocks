@@ -1,12 +1,12 @@
 # Authoring a Parametric Block Definition
 
-A Parametric Block Definition is a Grasshopper 1 definition (.gh) with three named groups. The plugin embeds it in the .3dm and solves it to build each parametric block. It reads only what is inside the groups, as described here; everything else on the canvas is your logic, grouped or not.
+A Parametric Block Definition is a Grasshopper 1 definition (.gh) with three named groups. The plugin embeds it in the .3dm and solves it to build each Parametric Block Instance (each placed block). It reads only what is inside the groups, as described here; everything else on the canvas is your logic, grouped or not.
 
 | Group | Holds | Required |
 |---|---|---|
 | `PB:META` | One Panel: the definition's identity | Yes (import can create it) |
-| `PB:IN` | The parameters users set per block | No: without it the block is fixed |
-| `PB:OUT` | The block's geometry, and optionally messages | Yes |
+| `PB:IN` | The parameters users set per instance | No: without it every instance is the same |
+| `PB:OUT` | The geometry of each instance, and optionally messages | Yes |
 
 Each group must appear only once. Group names are matched ignoring case and surrounding spaces.
 
@@ -51,35 +51,35 @@ Import can write the required keys for you. When any of them is missing (or the 
 
 ## Parameters: `PB:IN`
 
-Every object in `PB:IN` is one parameter. Its current value (or internalised data) is the default. Currently accepted parameter types (anything else is rejected):
+Every object in `PB:IN` is one parameter. Its current value (or internalised data) is the default. Currently accepted parameter types (anything else is rejected). The Remote Control Panel's widgets become the same controls in Rhino's Properties panel; its Button is refused, because an instance keeps no momentary state (it would always show its not-pressed result: use a Boolean Toggle), and its Colour Swatch isn't a parameter type yet:
 
 | Grasshopper object | Parameter | Users get |
 |---|---|---|
-| Number Slider | Number (float slider) or Integer (integer, even or odd slider), with the slider's range and decimals | A stepper; values outside the range are clamped |
+| Number Slider | Number (float slider) or Integer (integer, even or odd slider), with the slider's range and decimals | A slider like Grasshopper's Remote Control Panel, plus a number box for exact values. Dragging previews the instances live; the release applies the value (one Undo). Values outside the range are clamped; even and odd sliders only take even or odd values |
 | Value List | Choice | A dropdown of the item labels |
-| Boolean Toggle | Boolean | A checkbox |
+| Boolean Toggle | Boolean | A switch, as in the Remote Control Panel |
 | Panel | Text | A text box |
-| Number, Integer, Boolean or Text param | Number, Integer, Boolean or Text, without a range | A stepper, a checkbox or a text box |
+| Number, Integer, Boolean or Text param | Number, Integer, Boolean or Text, without a range | A number box, a switch or a text box |
 | Geometry param: Point, Curve, Surface, Brep, Mesh, SubD or Geometry | Geometry | **Pick…** when inserting; edit mode (double-click) afterwards |
 
 Every parameter has:
-- **A NickName** (required), unique among the parameters. It is the parameter's label in Rhino and the key its value is stored under on every block, so don't rename it once blocks exist. New sliders have none, and the defaults of other objects (`Toggle`, `List`, `Crv`) pass but read badly. **Name everything.** Rhino shows no unit beside a value, so put one in the NickName where it helps: `Width (cm)`, `Angle (°)`. `PBSet` also accepts the name without the bracket, `Width`.
+- **A NickName** (required), unique among the parameters. It is the parameter's label in Rhino and the key its value is stored under on every instance, so don't rename it once instances exist. New sliders have none, and the defaults of other objects (`Toggle`, `List`, `Crv`) pass but read badly. **Name everything.** Rhino shows no unit beside a value, so put one in the NickName where it helps: `Width (cm)`, `Angle (°)`. `PBSet` also accepts the name without the bracket, `Width`.
 - **A Description** (recommended): the parameter's tooltip in Insert, Properties and edit mode. Grasshopper's interface can't set it natively: see Descriptions.
 - **A value.** Internalise one in Number, Integer, Boolean and Text params; empty, they default to 0, false or empty text.
 - **Nothing wired into it.** Parameters are sources.
 
 ### Value Lists
 
-Each item has a label (what users see) and an expression (what blocks store). Therefore expressions must be kept permanent when versioning; labels can change at any time.
+Each item has a label (what users see) and an expression (what instances store). Therefore expressions must be kept permanent when versioning; labels can change at any time.
 
 ### Geometry parameters
 
-- **Input only.** The block shows only what comes out of `PB:OUT`. To show the geometry itself (a wall's line), wire it to an output.
-- **Encapsulated, not referenced.** The geometry is copied into the block, in block coordinates and definition units. It moves, copies and mirrors with the block, and nothing breaks when the objects it came from change or are deleted. Geometry picked during Insert stays where it is in the model, stored relative to the insertion point clicked next.
-- **Edit mode.** Double-clicking a block shows its geometry parameters as ordinary Rhino objects. Users edit them with any Rhino tool, the block previews live, and **Done** applies the change.
+- **Input only.** An instance shows only what comes out of `PB:OUT`. To show the geometry itself (a wall's line), wire it to an output.
+- **Encapsulated, not referenced.** The geometry is copied into the instance, in block coordinates and definition units. It moves, copies and mirrors with the instance, and nothing breaks when the objects it came from change or are deleted. Geometry picked during Insert stays where it is in the model, stored relative to the insertion point clicked next.
+- **Edit mode.** Double-clicking an instance shows its geometry parameters as ordinary Rhino objects. Users edit them with any Rhino tool, the instance previews live, and **Done** applies the change.
 - **The number of defaults decides one or many.** One internalised object (**Set one Curve**): users edit exactly one. Two or more (**Set Multiple Curves**): they can draw any number. A param whose Access is list or tree, set by code, also takes any number.
 - **Always internalise a default.** Insert uses it until the user picks something, and import test-solves with it.
-- **Prefer Curve** to the narrower params: with Curve users can draw anything. Line, Arc and Circle take only their own shape (also after an edit turns it into a NURBS curve); any other curve fails the solve and the block keeps its geometry. Rectangle takes any curve and silently fits a rectangle of its own to it.
+- **Prefer Curve** to the narrower params: with Curve users can draw anything. Line, Arc and Circle take only their own shape (also after an edit turns it into a NURBS curve); any other curve fails the solve and the instance keeps its geometry. Rectangle takes any curve and silently fits a rectangle of its own to it.
 - **Name them for the user.** A definition can have several (a `Wall` curve and a `Floor` outline). Users edit one at a time, choosing it by NickName in edit mode.
 
 ### Descriptions
@@ -105,21 +105,86 @@ The MetaHopper plug-in (Food4Rhino) does the same from the canvas.
 
 - By default every output goes on the user's home layer (Options › Parametric Blocks; Rhino's Default layer unless changed), and output NickNames are plain names (`Body`, `Plan outline`).
 - With `layers: as named` in `PB:META`, each output's NickName is a full layer path (`Furniture::Shelving`, `Plan::Furniture outline`), created if missing.
-- On the home layer the geometry is By Parent: the block's own layer sets colour, linetype, print settings and material, like an ordinary block.
-- On named layers each part is By Layer: its layer sets how it looks, so an office layer standard styles every block, and turning `Plan::Furniture outline` off hides that part of every block. Blocks computed before this rule (version 0.1.2) keep their old look until `PBRegenerate`; opening such a file says how many there are.
+- On the home layer the geometry is By Parent: the instance's own layer sets colour, linetype, print settings and material, like an ordinary block.
+- On named layers each part is By Layer: its layer sets how it looks, so an office layer standard styles every instance, and turning `Plan::Furniture outline` off hides that part of every instance. Instances computed before this rule (version 0.1.2) keep their old look until `PBRegenerate`; opening such a file says how many there are.
+
+## Blocks inside blocks
+
+A definition can place Parametric Block Instances of other definitions: a Room that places Beds, an Apartment made of Walls, Doors and furniture. The children are ordinary Parametric Block Definitions, usable on their own too.
+
+**In Grasshopper**
+
+1. Drop an **Insert Parametric Block Instance** component (Rhino tab › Parametric Blocks).
+2. Right-click its **Definition** input › **Set Parametric Block Definition**, and pick one of the Rhino document's definitions or a .gh file. The definition's name shows under the component, and its parameters appear as inputs.
+3. Give it a **Plane**: where the instance goes, in your definition's space. The other inputs are the child's parameters, one each. An input you leave unwired keeps the child's default.
+4. Wire its output to a **Parametric Block Instance** parameter (Params › Rhino) grouped in `PB:OUT`, or group the component itself in `PB:OUT`. The NickName is the output's name, and decides the layer as it does for geometry.
+
+The Definition input holds the definition itself, not a link to the Rhino document, so it is saved into your .gh. Whoever imports your definition gets the ones it contains with it; there is nothing to package and nothing to forget.
+
+To use one definition in several places, set it once on a **Parametric Block Definition** parameter (Params › Rhino; the same right-click menu) and wire that into each Definition input. This is how Grasshopper's own Model Block Instance component takes its block definition.
+
+- **Numbers are the child's own values**, in the child's units: a Door's `Width` is what you would type into that Door's Properties.
+- **Geometry is given where your definition has it.** A wall's axis is the curve as it runs in the Apartment. The plug-in moves it into the child's frame and units.
+- The Rhino viewport shows the instances while you work, like any Grasshopper preview.
+- **You don't rebuild the child's controls.** Right-click an input › **Extract parameter** puts a copy of the control the child has in `PB:IN` beside the component, wired in: its slider with its range, its Value List with its items, its toggle. Right-click the component › **Extract all parameters** does it for every input that has no wire. A geometry parameter comes empty, for you to fill. The copies are yours from then on: if the child's definition later changes a list or a range, change them here too.
+- Setting another version of the same definition keeps the wires into the inputs both versions have.
+- One component, one set of inputs. If two definitions arrive on the Definition wire, the inputs are those of the first, and the other takes the values of the inputs with the same names.
+- **Bake** on the component or the parameter puts real Parametric Block Instances in the Rhino document, once. This works on any canvas, not only in a definition.
+
+**Reading what an instance is made of**
+
+A typical definition only places its children. When your logic needs what a child computes (a Wall that opens where a Door's frame turns out to be), read it:
+
+1. Drop a **Deconstruct Parametric Block Instance** component (same tab) and wire the Insert component's output into it.
+2. It gets one output per output of the child's definition, with the same names. Each carries what that output holds, where the instance is and in your definition's units: geometry, or the Parametric Block Instances nested in the child.
+3. Use those like any geometry in your logic.
+
+- It only reads. The plug-in still builds the child, from the same definition, so what you read is what ends up in the instance. When the child's definition is updated, the instances of every definition that reads it are rebuilt too.
+- It reads one level, like Grasshopper's own block components: an instance nested in the child comes out as a Parametric Block Instance, which you can wire into another Deconstruct component. Right-click › **Recursively deconstruct nested Parametric Block Instances** replaces each nested instance, in its own output, by the geometry of everything it contains.
+- An instance read this way is a description, not the object. Wired to `PB:OUT`, it places another one beside the one inside the child.
+- The outputs follow the definition of the instance wired in. An output the new definition also has keeps its wires.
+- This works on any canvas, not only in a definition.
+
+**On an ordinary canvas**
+
+The same components work in everyday Grasshopper files, outside any definition, and two more read the Rhino model:
+
+- **Query Parametric Block Instances** gives the instances placed in the Rhino document: all of them, or those of the definitions on its Definition input (a definition's name as text works there too). It follows the model as instances are added, changed and deleted. Instances nested inside other blocks are not objects of the document; read them with Deconstruct.
+- The **Parametric Block Instance** parameter can reference placed instances: right-click › **Set one Parametric Block Instance** or **Set Multiple Parametric Block Instances**, then pick them in Rhino. It also accepts a wire from Grasshopper's own Block Instance parameter or Query Model Objects.
+- An instance that comes from the model is read where it is, with its own values. Wire it into Deconstruct to get its geometry by output, or Bake it to place a copy.
+- A Parametric Block Definition can't depend on what is in the model, so `PBImport` refuses a definition that contains a Query component, a parameter that references instances, or a Definition that is given by name.
+
+**In Rhino**
+
+- An instance and the instances inside it are one object: one selection, one set of parameters (the parent's). If users should set something on a child, expose it as a parameter of the parent and wire it through.
+- **Explode** frees the children: each becomes an independent Parametric Block Instance with its own Properties, where the parent put it. That is one-way; the parent no longer exists.
+- Identical children share one cached geometry, across parents and with instances placed on their own.
+- A child's messages show on the parent, with the child's name in front.
+
+**Versions**
+
+- **An update never changes your own blocks.** A Parametric Block Instance you put inside an ordinary Rhino block keeps the version it has; `PBUpdate` says how many it left there. `Explode` the block to make the instance an object of the document again; `PBUpdate` then reaches it.
+- A document has one current version of each definition, and the instances that contain it follow it. `PBUpdate` with a new Door rebuilds every instance that contains a Door. Before it changes anything it test-solves the definitions that contain it and lists the ones that report a problem (a parameter the new Door no longer has, for instance).
+- Importing a definition that carries another Door than the document's asks what to do: **Redefine** the document's Door (its instances, and the instances that contain it, are updated), or **Keep both** (the incoming one comes in as `Door (1)`, which the imported definition then uses; nothing already in the document changes). A script is never asked: it keeps both. A carried Door that is simply older than the document's gives way to the document's.
+
+**Rules**
+
+- A definition can't contain itself, directly or through another one.
+- A definition carries one version of each child. Two Definition inputs or parameters may hold the same child, but not two different versions of it.
+- Nest a definition when it is also placed on its own, or when people will want it back after Explode. Parts that only ever exist inside one definition are simpler as logic in that definition.
 
 ## The logic in between
 
 Build it however you like (components, C# or Python scripts) within four rules:
 
 1. **Everything comes in through `PB:IN`.** Don't read the Rhino document or files (Geometry Pipeline, Model Object, Read File…), bake, or write files.
-2. **Same inputs, same outputs.** Fix random seeds: identical blocks share one cached geometry.
-3. **Nothing local.** Scripts are embedded with the definition, but files they reference on your disk (`#r` paths, local packages) are not. Other Grasshopper plug-ins are allowed; every computer that changes those blocks needs them, and without them the blocks keep their last geometry.
+2. **Same inputs, same outputs.** Fix random seeds: identical instances share one cached geometry.
+3. **Nothing local.** Scripts are embedded with the definition, but files they reference on your disk (`#r` paths, local packages) are not. Other Grasshopper plug-ins are allowed; every computer that changes those instances needs them, and without them the instances keep their last geometry.
 4. **Scratch is harmless.** Only errors on objects that feed `PB:OUT` fail a solve. Errors elsewhere are reported as warnings.
 
 ## Checking a definition
 
-`PBImport` checks a definition before embedding it: it reads the three groups, test-solves with the default values and reports what it finds. Errors stop the import; warnings are printed after it and point at what may fail on another computer. Then insert a block with values other than the defaults.
+`PBImport` checks a definition before embedding it: it reads the three groups, test-solves with the default values and reports what it finds. Errors stop the import; warnings are printed after it and point at what may fail on another computer. Then insert an instance with values other than the defaults.
 
 | Message | Fix |
 |---|---|
@@ -132,16 +197,25 @@ Build it however you like (components, C# or Python scripts) within four rules:
 | `component 'X' (…) is not installed here` | Install the Grasshopper plug-in it comes from. |
 | `test solve: X: …` | X feeds `PB:OUT` and fails with the default values: fix it in Grasshopper. |
 | `test solve with default values produced no geometry` | Make the defaults produce something (internalise default geometry). |
+| `a definition can't contain itself: A > B > A` | Remove the Insert Parametric Block Instance component that closes the circle. |
+| `this definition carries two versions of 'X'` | Set the definition again everywhere it is used, from the same source, or set it once on a Parametric Block Definition parameter and wire that. |
+| `the Definition of an Insert Parametric Block Instance component ('X') is not carried in the file` | The definition arrives by name or from the model. Set it on the Definition input, or wire a Parametric Block Definition parameter that holds it. |
+| `… reads the Rhino model` / `… references instances in the Rhino model` | A definition can't depend on the model. Remove the Query component or the referenced parameter; give the definition a geometry parameter in `PB:IN` if it needs something from outside. |
+| `test solve: it places 'X', which is not packaged in it` | A script made a Parametric Block Instance of a definition the file doesn't carry: add a Parametric Block Definition parameter that holds it. |
+| Warning: `an Insert Parametric Block Instance component ('X') has no Parametric Block Definition set` | Right-click its Definition input and set one, or delete the component. |
+| Warning: `The instance's definition has no output "X"…` | A Deconstruct component still has an output the child lost in an update. Open your definition in Grasshopper: the component shows the outputs the child has now. Rewire. |
 | Warning: `'…' may read the Rhino document or files` | Bring that data in through `PB:IN` instead. |
 | Warning: `'X' loads a file from this computer (#r "C:\…")` | Paste that code into the script, or use a package Rhino installs (`#r "nuget: …"`, `# r: name`). |
 
 ## Versions
 
-A new version is the same .gh, changed: keep the `id`, raise the `version`. To bring it into a file, use **Edit in Grasshopper** in the Parametric Blocks panel, save, then **Update blocks**; or run `PBUpdate` with the new .gh. Every block moves to the new version, and a block whose new solve fails keeps the previous one.
+A new version is the same .gh, changed: keep the `id`, raise the `version`. To bring it into a file, use **Edit in Grasshopper** in the Parametric Blocks panel, save, then **Update instances**; or run `PBUpdate` with the new .gh. Every instance moves to the new version, and an instance whose new solve fails keeps the previous one.
 
-Blocks carry their values over by NickName:
+A definition that contains others follows them: updating a Door also rebuilds every instance whose definition contains a Door (see Blocks inside blocks).
 
-| Change | Existing blocks |
+Instances carry their values over by NickName:
+
+| Change | Existing instances |
 |---|---|
 | Add a parameter | Get its default |
 | Remove a parameter | Lose its value (warning) |
