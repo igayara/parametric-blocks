@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.2.1
+
+- **Ordinary blocks from a definition.** A definition can place instances of ordinary Rhino blocks: the people of a crowd, the trees of a row, the cars of a parking lot. Wire Grasshopper's Block Instances to a geometry output and carry their Block Definitions in the .gh. The first use creates each block in the document under its own name, and the Parametric Block Instance then holds ordinary block instances, listed in the Block Manager, instead of a copy of the geometry. See [Ordinary blocks](docs/definition-authoring.md#ordinary-blocks).
+- **The document's block wins.** When the document already has a block with that name, it is used as it is: instances you placed by hand and the ones a definition places share one block, and a BlockEdit shows in all of them.
+- `Explode` on such a Parametric Block Instance leaves ordinary block instances. Blocks that no instance uses any more stay in the document, like any block, until `Purge`.
+- **With 0.2.0 and earlier:** a file that holds such instances opens there with its geometry and loses nothing when saved. Those releases skip Block Instances: an instance made only of them can't be recomputed there (it keeps what it had and is marked out of date), one that mixes them with geometry is recomputed without them, and a definition whose outputs are only Block Instances is refused at import. Update to 0.2.1 to change them.
+
 ## 0.2.0
 
 - **Blocks inside blocks.** A definition can place instances of other definitions with the new **Insert Parametric Block Instance** component in Grasshopper (Rhino tab › Parametric Blocks): a Room that places Beds, an Apartment made of Walls and Doors. You set the definition on the component's Definition input, which holds the definition itself, so importing a definition brings the ones it contains. Explode an instance to get its children as independent Parametric Block Instances. See [Blocks inside blocks](docs/definition-authoring.md#blocks-inside-blocks).

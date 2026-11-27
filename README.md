@@ -27,7 +27,7 @@ Every command below is also on the toolbar.
 
 Any Grasshopper definition can become a Parametric Block Definition by grouping its inputs and outputs: see the [authoring guide](docs/definition-authoring.md). The plugin also needs a metadata panel to properly process the definition, but that can be configured on import.
 
-A definition can place instances of other definitions, so a room can be made of furniture and an apartment of rooms, and it can build on what they compute: see [Blocks inside blocks](docs/definition-authoring.md#blocks-inside-blocks). Scripts can insert and change Parametric Block Instances through a small [scripting API](docs/scripting.md).
+A definition can place instances of other definitions, so a room can be made of furniture and an apartment of rooms, and it can build on what they compute: see [Blocks inside blocks](docs/definition-authoring.md#blocks-inside-blocks). It can also place ordinary Rhino blocks it carries, such as the people of a crowd or the trees of a row: see [Ordinary blocks](docs/definition-authoring.md#ordinary-blocks). Scripts can insert and change Parametric Block Instances through a small [scripting API](docs/scripting.md).
 
 ## Bug reports & feature requests
 

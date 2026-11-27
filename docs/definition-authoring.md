@@ -99,6 +99,7 @@ The MetaHopper plug-in (Food4Rhino) does the same from the canvas.
 `PB:OUT` holds params only, wired from your logic.
 
 - **Geometry.** Each geometry param is one output, with a NickName unique among the outputs. Everything it carries, in every branch, becomes block geometry. An output may be empty for some values, but with the default values the outputs together must produce at least one object. Annotations (text entities, dimensions, leaders) and hatches can't be block geometry yet: they're skipped with a warning.
+- **Ordinary blocks.** A Grasshopper Block Instance in a geometry output becomes an ordinary Rhino block instance inside the Parametric Block Instance (see Ordinary blocks).
 - **Messages.** Any other param (a Text param, a Panel) carries messages. Each non-empty item is shown under Information in the Properties panel after a solve. Start it with `WARN:` to show it as a warning, for example a failed code check.
 
 ### Layers
@@ -107,6 +108,20 @@ The MetaHopper plug-in (Food4Rhino) does the same from the canvas.
 - With `layers: as named` in `PB:META`, each output's NickName is a full layer path (`Furniture::Shelving`, `Plan::Furniture outline`), created if missing.
 - On the home layer the geometry is By Parent: the instance's own layer sets colour, linetype, print settings and material, like an ordinary block.
 - On named layers each part is By Layer: its layer sets how it looks, so an office layer standard styles every instance, and turning `Plan::Furniture outline` off hides that part of every instance. Instances computed before this rule (version 0.1.2) keep their old look until `PBRegenerate`; opening such a file says how many there are.
+
+### Ordinary blocks
+
+A definition can place instances of ordinary Rhino blocks: the people of a crowd, the trees of a row, the cars of a parking lot. Each one stays a block in the model, listed in the Block Manager under its own name, instead of a copy of its geometry in every instance.
+
+- **Wire Block Instances to a geometry output.** Grasshopper's Model Block Instance component (Rhino tab) makes them from a Block Definition and a plane or transform; so can a script (`GH_InstanceReference` with its `ModelInstanceDefinition`). An output may mix them with geometry. Its NickName decides the layer of the instances, as for geometry.
+- **The definition carries the blocks.** A Block Definition must live in the .gh, not in the Rhino model: make it in Grasshopper (Define Block Definition, or a script), or reference one from the model and **Internalise** it. One that only exists in your model fails the solve on every other computer.
+- **The first use creates the block** in the Rhino document, under the Block Definition's name, in document units. Each object goes on the layer it names in Grasshopper (created if missing, By Layer); an object that names none goes on the output's layer.
+- **The document's block wins.** If the document already has a block with that name, it is used as it is, and the one in the definition is ignored: instances placed by hand and by definitions share one block, and what you change with BlockEdit stays. To get the definition's version, rename or delete the document's first.
+- **An instance has no parameters.** Once placed it is Rhino's: `Explode` on the Parametric Block Instance leaves ordinary block instances.
+- **A block may contain blocks**, carried the same way.
+- The blocks stay in the document when no instance uses them any more, like any block: `Purge` removes them.
+- Placements are in your definition's space and units; a block keeps its own size.
+- Names starting with `*PB:` are reserved.
 
 ## Blocks inside blocks
 
@@ -201,6 +216,8 @@ Build it however you like (components, C# or Python scripts) within four rules:
 | `this definition carries two versions of 'X'` | Set the definition again everywhere it is used, from the same source, or set it once on a Parametric Block Definition parameter and wire that. |
 | `the Definition of an Insert Parametric Block Instance component ('X') is not carried in the file` | The definition arrives by name or from the model. Set it on the Definition input, or wire a Parametric Block Definition parameter that holds it. |
 | `… reads the Rhino model` / `… references instances in the Rhino model` | A definition can't depend on the model. Remove the Query component or the referenced parameter; give the definition a geometry parameter in `PB:IN` if it needs something from outside. |
+| `X: the Block Definition 'Y' is empty or is not carried in the file (internalise it)` | Output X holds a Block Instance whose block lives in your Rhino model. Right-click the Block Definition parameter › Internalise data, or make the block in Grasshopper. |
+| `it places a block that has no name`, `it places a block named '*PB:…'` | Name the Block Definition; names starting with `*PB:` are reserved. |
 | `test solve: it places 'X', which is not packaged in it` | A script made a Parametric Block Instance of a definition the file doesn't carry: add a Parametric Block Definition parameter that holds it. |
 | Warning: `an Insert Parametric Block Instance component ('X') has no Parametric Block Definition set` | Right-click its Definition input and set one, or delete the component. |
 | Warning: `The instance's definition has no output "X"…` | A Deconstruct component still has an output the child lost in an update. Open your definition in Grasshopper: the component shows the outputs the child has now. Rewire. |
